@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>話し方アセスメントアプリ | ビジネス研修向け</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== 共通ヘッダー ==================== -->
+  <header id="app-header" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">話し方アセスメント</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">ビジネスコミュニケーション研修 効果測定ツール</p>
+        </div>
+      </div>
+
+      <!-- ログイン中のみ表示される受検者情報・ログアウト -->
+      <div id="header-user-info" class="hidden flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg text-xs sm:text-sm">
+          <span class="font-semibold text-slate-800" id="header-user-name"></span>
+          <span class="text-slate-400">|</span>
+          <span class="text-slate-600" id="header-exam-date"></span>
+          <span id="header-status-badge" class="ml-1 px-2 py-0.5 rounded-full text-xs font-semibold"></span>
+        </div>
+        <button id="btn-logout" type="button"
+          class="text-xs sm:text-sm font-medium text-slate-600 hover:text-rose-600 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer">
+          ログアウト
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メッセージ通知バナー ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- =========================================================
+         画面1: ログイン画面
+    ========================================================== -->
+    <section id="view-login" class="max-w-md mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="text-center mb-6">
+          <span class="inline-block px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold mb-2">研修アセスメント</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">受検者ログイン</h2>
+          <p class="text-sm text-slate-500 mt-1">氏名・受検日・管理者指定パスワードを入力してください</p>
+        </div>
+
+        <!-- 推奨事項の目立つ案内 -->
+        <div class="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-3">
+          <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+          </svg>
+          <p class="text-xs sm:text-sm text-amber-900 font-medium leading-relaxed">
+            ※研修の事前・事後で比較するため、原則ブラウザを立ち上げっぱなしにすることを推奨します。
+          </p>
+        </div>
+
+        <!-- エラー表示領域 -->
+        <div id="login-error" class="hidden mb-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl p-3"></div>
+
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="input-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              氏名 <span class="text-rose-500">*</span>
+            </label>
+            <input type="text" id="input-name" required placeholder="例：山田 太郎"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-sm sm:text-base">
+          </div>
+
+          <div>
+            <label for="input-date" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              受検日 <span class="text-rose-500">*</span>
+            </label>
+            <input type="date" id="input-date" required
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-sm sm:text-base">
+          </div>
+
+          <div>
+            <label for="input-password" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              パスワード <span class="text-rose-500">*</span>
+            </label>
+            <input type="password" id="input-password" required placeholder="管理者から案内されたパスワード"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-sm sm:text-base">
+          </div>
+
+          <button id="btn-login-submit" type="submit"
+            class="w-full mt-2 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 disabled:bg-slate-400 text-white font-semibold py-3 px-4 rounded-xl shadow-sm transition-colors cursor-pointer">
+            アセスメントを開始する
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面2: テーマ選択・マイク事前テスト画面
+    ========================================================== -->
+    <section id="view-theme" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span id="theme-round-badge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2"></span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">テーマを選択してください</h2>
+          </div>
+        </div>
+
+        <!-- 第2回ロック時の案内バナー -->
+        <div id="theme-locked-notice" class="hidden mb-5 bg-brand-50 border border-brand-200 rounded-xl p-4 flex items-center gap-3">
+          <svg class="w-5 h-5 text-brand-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+          </svg>
+          <div>
+            <p class="text-sm font-bold text-brand-900">第1回と同じテーマで実施します</p>
+            <p class="text-xs text-brand-700 mt-0.5">研修前後の成長を正確に比較するため、テーマは自動的に固定されています。</p>
+          </div>
+        </div>
+
+        <p id="theme-free-desc" class="text-sm text-slate-600 mb-5">
+          以下の5つの中から話しやすいテーマを1つ選んでください。第2回（研修後）も今回選んだテーマで受検します。
+        </p>
+
+        <!-- テーマカード一覧 -->
+        <div id="theme-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6"></div>
+
+        <!-- アセスメントルール確認 -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 mb-6">
+          <h3 class="text-sm font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
+            </svg>
+            アセスメントのルール
+          </h3>
+          <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5 list-disc list-inside">
+            <li>制限時間は<strong>30秒が目安</strong>です（最大<strong>45秒</strong>まで録音可能・45秒で自動終了）。</li>
+            <li>「内容の正確さ」「表現・言い回し」「話し方」の3項目をAIが厳格に評価します。</li>
+            <li>15秒未満の極端に短い発話は評価対象不足として減点されます。</li>
+          </ul>
+        </div>
+
+        <!-- マイクの事前テスト（推奨） -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+              </svg>
+              マイクの事前テスト（推奨）
+            </h3>
+            <span id="mic-test-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+              未確認
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-500 mb-3">
+            本番前にマイクが正しく反応するか確認できます。「あー、テストです」などと話しかけてみてください。
+          </p>
+
+          <div id="mic-test-error" class="hidden mb-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg p-3"></div>
+
+          <!-- 音量ゲージ -->
+          <div class="mb-3">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
+              <span>入力レベル</span>
+              <span id="mic-test-level-text">待機中</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div id="mic-test-meter" class="h-full bg-brand-500 rounded-full transition-all duration-75" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- 操作ボタン -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btn-mic-test-toggle" type="button"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+              </svg>
+              <span id="btn-mic-test-label">マイクテストを開始</span>
+            </button>
+
+            <button id="btn-mic-test-sample" type="button" disabled
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              <svg class="w-4 h-4 text-rose-500" fill="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="6"/>
+              </svg>
+              <span id="btn-mic-test-sample-label">3秒録音して聴いてみる</span>
+            </button>
+          </div>
+
+          <!-- 3秒テスト録音再生エリア -->
+          <div id="mic-test-audio-wrap" class="hidden mt-3 pt-3 border-t border-slate-100">
+            <p class="text-xs font-semibold text-slate-600 mb-1.5">テスト録音の確認（自分の声が聞こえればOKです）</p>
+            <audio id="mic-test-audio" controls class="w-full h-9"></audio>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-3">
+          <button id="btn-back-to-r1-result" type="button"
+            class="hidden w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition cursor-pointer">
+            第1回の結果に戻る
+          </button>
+          <button id="btn-proceed-record" type="button" disabled
+            class="w-full sm:w-auto px-7 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold shadow-sm transition cursor-pointer">
+            音声録音へ進む
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面3: 音声録音画面
+    ========================================================== -->
+    <section id="view-record" class="hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-6">
+          <div>
+            <span id="record-round-label" class="text-xs font-semibold text-brand-600 uppercase tracking-wider"></span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">
+              テーマ：<span id="record-theme-title" class="text-brand-700"></span>
+            </h2>
+          </div>
+          <button id="btn-change-theme" type="button"
+            class="text-xs font-medium text-slate-500 hover:text-brand-600 underline cursor-pointer">
+            テーマ選択へ戻る
+          </button>
+        </div>
+
+        <div id="mic-error" class="hidden mb-6 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl p-4"></div>
+
+        <div class="text-center py-4 sm:py-6">
+          <div id="timer-status-pill"
+            class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 mb-4 transition-colors">
+            <span id="timer-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="timer-status-text">録音開始ボタンを押してお話しください（目安30秒・最大45秒）</span>
+          </div>
+
+          <div id="timer-display" class="text-5xl sm:text-6xl font-bold font-mono tracking-tight text-slate-800 my-2 transition-colors">
+            00:00
+          </div>
+
+          <!-- プログレスバー (0〜45秒、30秒地点に目盛り) -->
+          <div class="max-w-md mx-auto mt-4 mb-6">
+            <div class="relative h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div id="timer-progress-bar" class="h-full bg-brand-500 transition-all duration-100 ease-linear" style="width: 0%;"></div>
+              <div class="absolute top-0 bottom-0 w-0.5 bg-slate-400/80" style="left: 66.67%;" title="目安30秒"></div>
+            </div>
+            <div class="relative flex justify-between text-[11px] text-slate-400 font-mono mt-1">
+              <span>00:00</span>
+              <span class="absolute -translate-x-1/2 text-slate-500 font-semibold" style="left: 66.67%;">00:30 (目安)</span>
+              <span>00:45 (最大)</span>
+            </div>
+          </div>
+
+          <!-- リアルタイム音量インジケーター -->
+          <div class="max-w-md mx-auto bg-slate-50 rounded-xl border border-slate-200 p-3 mb-6">
+            <div class="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+              <span class="font-medium">マイク入力レベル</span>
+              <span id="mic-level-status" class="text-slate-400">待機中</span>
+            </div>
+            <canvas id="audio-visualizer" class="w-full h-12 rounded-lg bg-white border border-slate-100 block"></canvas>
+          </div>
+
+          <!-- 録音コントロールボタン -->
+          <div id="record-controls-initial" class="flex justify-center">
+            <button id="btn-start-record" type="button"
+              class="inline-flex items-center gap-2.5 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-semibold px-8 py-4 rounded-2xl shadow-md transition-all cursor-pointer text-base">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+              </svg>
+              録音を開始する
+            </button>
+          </div>
+
+          <div id="record-controls-active" class="hidden flex justify-center">
+            <button id="btn-stop-record" type="button"
+              class="inline-flex items-center gap-2.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold px-8 py-4 rounded-2xl shadow-md transition-all cursor-pointer text-base animate-pulse">
+              <span class="w-3.5 h-3.5 rounded-sm bg-white"></span>
+              録音を終了する
+            </button>
+          </div>
+
+          <!-- 録音完了後プレビュー＆提出エリア -->
+          <div id="record-controls-preview" class="hidden max-w-md mx-auto space-y-5 mt-2">
+            <div id="timeover-alert" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm rounded-xl p-3 font-medium">
+              45秒に達したため録音を自動終了しました（タイムオーバーとして採点に反映されます）。
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <p class="text-xs font-semibold text-slate-600 mb-2 text-left">録音音声の確認（プレビュー）</p>
+              <audio id="audio-preview" controls class="w-full"></audio>
+              <p id="recorded-duration-text" class="text-xs text-slate-500 mt-2 text-right"></p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button id="btn-retry-record" type="button"
+                class="flex-1 px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition cursor-pointer">
+                撮り直す
+              </button>
+              <button id="btn-evaluate-audio" type="button"
+                class="flex-1 px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+                </svg>
+                AIで評価する
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面4: AI解析ローディング画面
+    ========================================================== -->
+    <section id="view-loading" class="hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-10 sm:p-14 text-center max-w-lg mx-auto">
+        <div class="w-16 h-16 mx-auto mb-6 relative">
+          <div class="absolute inset-0 rounded-full border-4 border-brand-100"></div>
+          <div class="absolute inset-0 rounded-full border-4 border-brand-600 border-t-transparent animate-spin"></div>
+        </div>
+        <h2 class="text-xl font-bold text-slate-900 mb-2">AIが音声を解析・採点しています...</h2>
+        <p class="text-sm text-slate-500 leading-relaxed">
+          文字起こし、声のトーン、間の取り方、フィラーの有無、<br class="hidden sm:inline">
+          内容の論理性などをプロの講師基準で厳格に評価しています。
+        </p>
+        <p class="text-xs text-slate-400 mt-4">※通常10〜20秒ほどかかります。そのままお待ちください。</p>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面5: 結果・比較画面
+    ========================================================== -->
+    <section id="view-result" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <span id="result-badge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2"></span>
+            <h2 id="result-heading" class="text-xl sm:text-2xl font-bold text-slate-900"></h2>
+            <p class="text-sm text-slate-500 mt-1">
+              テーマ：<span id="result-theme" class="font-semibold text-slate-700"></span>
+            </p>
+          </div>
+          <div id="result-next-round-cta" class="hidden">
+            <button id="btn-start-round2" type="button"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-3 rounded-xl shadow-sm transition cursor-pointer">
+              第2回（研修後）アセスメントへ進む
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-center">
+          <!-- 三角形レーダーチャート -->
+          <div class="lg:col-span-6 flex flex-col items-center">
+            <div class="w-full max-w-sm aspect-square relative">
+              <canvas id="radar-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 space-y-4">
+            <!-- 単回スコア表示（第1回完了時） -->
+            <div id="score-summary-single" class="hidden space-y-3">
+              <div class="bg-brand-50 border border-brand-100 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-brand-700">総合平均スコア</p>
+                  <p class="text-xs text-brand-600 mt-0.5">3項目の平均点（100点満点）</p>
+                </div>
+                <div class="text-right">
+                  <span id="single-avg-score" class="text-3xl font-bold text-brand-700"></span>
+                  <span class="text-sm font-medium text-brand-600">点</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-2.5">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between">
+                  <span class="text-sm font-semibold text-slate-700">1. 内容の正確さ</span>
+                  <span class="text-lg font-bold text-slate-900"><span id="single-acc-score"></span><span class="text-xs font-normal text-slate-500 ml-0.5">点</span></span>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between">
+                  <span class="text-sm font-semibold text-slate-700">2. 表現・言い回し</span>
+                  <span class="text-lg font-bold text-slate-900"><span id="single-exp-score"></span><span class="text-xs font-normal text-slate-500 ml-0.5">点</span></span>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between">
+                  <span class="text-sm font-semibold text-slate-700">3. 話し方</span>
+                  <span class="text-lg font-bold text-slate-900"><span id="single-del-score"></span><span class="text-xs font-normal text-slate-500 ml-0.5">点</span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 比較スコア表示（第2回完了時） -->
+            <div id="score-summary-compare" class="hidden space-y-3">
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+                    <tr>
+                      <th class="px-4 py-3 font-semibold">評価項目</th>
+                      <th class="px-3 py-3 text-right font-semibold">第1回</th>
+                      <th class="px-3 py-3 text-right font-semibold">第2回</th>
+                      <th class="px-3 py-3 text-right font-semibold">差分</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compare-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                </table>
+              </div>
+              <p class="text-xs text-slate-500 text-right">
+                ※グレー破線：第1回（研修前） ／ 青実線：第2回（研修後）
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 詳細フィードバック＆文字起こしエリア -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div id="feedback-tabs" class="hidden flex gap-2 border-b border-slate-200 mb-6">
+          <button type="button" data-tab="round2"
+            class="feedback-tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition cursor-pointer">
+            第2回（研修後）の詳細
+          </button>
+          <button type="button" data-tab="round1"
+            class="feedback-tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition cursor-pointer">
+            第1回（研修前）の詳細
+          </button>
+        </div>
+
+        <div id="feedback-content" class="space-y-6">
+          <div class="bg-brand-50/70 border border-brand-100 rounded-xl p-4 sm:p-5">
+            <h3 class="text-sm font-bold text-brand-900 mb-1.5 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>
+              </svg>
+              講師からの総合講評
+            </h3>
+            <p id="fb-overall" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+            <div class="mt-2.5 flex flex-wrap gap-3 text-xs text-slate-500">
+              <span>発話時間：<strong id="fb-duration" class="text-slate-700"></strong></span>
+              <span id="fb-timeover-tag" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">45秒タイムオーバー</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-sm font-bold text-slate-800">1. 内容の正確さ</h4>
+                <span id="fb-acc-score" class="text-sm font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-lg"></span>
+              </div>
+              <p id="fb-accuracy" class="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-sm font-bold text-slate-800">2. 表現・言い回し</h4>
+                <span id="fb-exp-score" class="text-sm font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-lg"></span>
+              </div>
+              <p id="fb-expression" class="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-sm font-bold text-slate-800">3. 話し方</h4>
+                <span id="fb-del-score" class="text-sm font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-lg"></span>
+              </div>
+              <p id="fb-delivery" class="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+            </div>
+          </div>
+
+          <div class="border border-slate-200 rounded-xl p-4 sm:p-5">
+            <h3 class="text-sm font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+              </svg>
+              音声の文字起こし（自己振り返り用）
+            </h3>
+            <p id="fb-transcript" class="text-sm text-slate-600 bg-slate-50 rounded-lg p-3.5 leading-relaxed whitespace-pre-wrap"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="py-5 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+    話し方アセスメントアプリ — GitHub Pages ＋ Google Apps Script 本番版
+  </footer>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. 定数・状態管理
+     * =========================================================================
+     */
+    const CONFIG = {
+      // 【重要】STEP 1 でコピーした GAS のウェブアプリURL（https://script.google.com/macros/s/.../exec）を下に貼り付けてください
+      https://script.google.com/macros/s/AKfycbyUmX62XvkNxyhWMWSgFDxQ9ZBOHiQoXcI8Akq8PvPmvsD1SOLTIw4J6g971vwQ3EM1Og/exec: 'ここにGASのウェブアプリURLを貼り付けてください',
+      RECOMMENDED_SECONDS: 30,
+      MAX_SECONDS: 45
+    };
+
+    const THEMES = [
+      { id: 'intro_work', title: '自己紹介（仕事）', desc: '現在の業務内容や強み、仕事で大切にしていることなど' },
+      { id: 'intro_private', title: '自己紹介（プライベート）', desc: '趣味や特技、最近ハマっていることなど' },
+      { id: 'travel', title: 'おすすめの旅行先', desc: '印象に残っている場所とその魅力、おすすめの理由' },
+      { id: 'holiday', title: 'おすすめの休日の過ごし方', desc: 'リフレッシュ方法や充実した休日のプラン' },
+      { id: 'gadget', title: 'おすすめのガジェットや便利グッズ', desc: '仕事や生活が快適になった愛用品とそのポイント' }
+    ];
+
+    const state = {
+      user: null,         // { name, date, password }
+      recordData: null,   // { name, date, themeId, round1, round2 }
+      currentRound: 1,
+      selectedThemeId: null,
+      activeFeedbackTab: 'round2',
+
+      // 録音関連
+      mediaRecorder: null,
+      audioChunks: [],
+      audioBlob: null,
+      audioUrl: null,
+      audioStream: null,
+      audioContext: null,
+      analyser: null,
+      visualizerRafId: null,
+      timerIntervalId: null,
+      recordingStartTime: 0,
+      recordedDurationSec: 0,
+      isTimeOver: false,
+
+      // マイク事前テスト関連
+      micTestActive: false,
+      micTestStream: null,
+      micTestContext: null,
+      micTestAnalyser: null,
+      micTestRafId: null,
+      micTestDetected: false,
+      micTestRecorder: null,
+      micTestAudioUrl: null,
+      micTestTimeoutId: null,
+
+      // Chart.js インスタンス
+      radarChart: null
+    };
+
+    /**
+     * =========================================================================
+     * 2. GAS API 通信サービス (fetch による外部連携)
+     * =========================================================================
+     */
+    const GasService = {
+      getEndpointUrl() {
+        const url = (CONFIG.https://script.google.com/macros/s/AKfycbyUmX62XvkNxyhWMWSgFDxQ9ZBOHiQoXcI8Akq8PvPmvsD1SOLTIw4J6g971vwQ3EM1Og/exec || '').trim();
+        if (!url || url.includes('ここにGASのウェブアプリURL') || !url.startsWith('https://')) {
+          throw new Error('GASのウェブアプリURLが設定されていません。index.html 内の https://script.google.com/macros/s/AKfycbyUmX62XvkNxyhWMWSgFDxQ9ZBOHiQoXcI8Akq8PvPmvsD1SOLTIw4J6g971vwQ3EM1Og/exec を設定してください。');
+        }
+        return url;
+      },
+
+      blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = reader.result || '';
+            resolve(String(result).split(',')[1] || '');
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      },
+
+      async postToGas(bodyObj) {
+        const url = this.getEndpointUrl();
+        const response = await fetch(url, {
+          method: 'POST',
+          // CORSプリフライトを発生させずGASへ送信するため text/plain を指定
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(bodyObj)
+        });
+
+        if (!response.ok) {
+          throw new Error(`サーバー通信エラー (${response.status})。GASの公開設定が「全員」になっているか確認してください。`);
+        }
+
+        const text = await response.text();
+        try {
+          return JSON.parse(text);
+        } catch (e) {
+          throw new Error('GASから正しいJSON応答が返されませんでした。GASのアクセス権限（全員）やデプロイURLを確認してください。');
+        }
+      },
+
+      async loginAndFetch(name, date, password) {
+        const res = await this.postToGas({
+          action: 'login',
+          name: name,
+          date: date,
+          password: password
+        });
+
+        if (res && res.ok) {
+          return res.data;
+        }
+        throw new Error((res && res.error) || 'ログインに失敗しました。');
+      },
+
+      async evaluateAudio(params) {
+        const base64Audio = await this.blobToBase64(params.audioBlob);
+        const mimeType = (params.audioBlob.type || 'audio/webm').split(';')[0];
+
+        const payload = {
+          name: params.name,
+          date: params.date,
+          password: params.password,
+          round: params.round,
+          themeId: params.themeId,
+          themeTitle: params.themeTitle,
+          durationSec: params.durationSec,
+          isTimeOver: params.isTimeOver,
+          mimeType: mimeType,
+          base64Audio: base64Audio
+        };
+
+        const res = await this.postToGas({
+          action: 'evaluate',
+          payload: payload
+        });
+
+        if (res && res.ok && res.evaluation) {
+          return res.evaluation;
+        }
+        throw new Error((res && res.error) || 'AI評価に失敗しました。');
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 3. UI ユーティリティ & 画面遷移
+     * =========================================================================
+     */
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(message, type = 'info') {
+      const container = $('toast-container');
+      const colors = {
+        info: 'bg-slate-800 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto transition-opacity duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3500);
+    }
+
+    function showView(viewId) {
+      const views = ['view-login', 'view-theme', 'view-record', 'view-loading', 'view-result'];
+      views.forEach(id => $(id).classList.toggle('hidden', id !== viewId));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateHeader() {
+      const infoEl = $('header-user-info');
+      if (!state.user || !state.recordData) {
+        infoEl.classList.add('hidden');
+        return;
+      }
+      infoEl.classList.remove('hidden');
+      $('header-user-name').textContent = state.user.name;
+      $('header-exam-date').textContent = state.user.date;
+
+      const badge = $('header-status-badge');
+      if (state.recordData.round1 && state.recordData.round2) {
+        badge.textContent = '完了（2/2）';
+        badge.className = 'ml-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+      } else if (state.recordData.round1) {
+        badge.textContent = '第2回（研修後）';
+        badge.className = 'ml-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-800';
+      } else {
+        badge.textContent = '第1回（研修前）';
+        badge.className = 'ml-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+      }
+    }
+
+    function getThemeById(id) {
+      return THEMES.find(t => t.id === id) || THEMES[0];
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(Math.floor(sec % 60)).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    /**
+     * =========================================================================
+     * 4. 画面1: ログイン処理
+     * =========================================================================
+     */
+    function initLoginView() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      $('input-date').value = `${yyyy}-${mm}-${dd}`;
+
+      $('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = $('input-name').value.trim();
+        const date = $('input-date').value;
+        const password = $('input-password').value;
+        const errBox = $('login-error');
+        const submitBtn = $('btn-login-submit');
+
+        errBox.classList.add('hidden');
+
+        if (!name || !date || !password) {
+          errBox.textContent = 'すべての必須項目を入力してください。';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '認証・データ確認中...';
+
+        try {
+          const recordData = await GasService.loginAndFetch(name, date, password);
+          state.user = { name, date, password };
+          state.recordData = recordData;
+          state.selectedThemeId = recordData.themeId;
+          updateHeader();
+
+          if (recordData.round1 && recordData.round2) {
+            showToast('第1回・第2回の受検結果を読み込みました。', 'info');
+            renderResultView();
+          } else if (recordData.round1) {
+            showToast('第1回の結果を読み込みました。続けて第2回を受検できます。', 'info');
+            renderResultView();
+          } else {
+            state.currentRound = 1;
+            renderThemeView();
+          }
+        } catch (err) {
+          errBox.textContent = err.message || 'ログインに失敗しました。';
+          errBox.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'アセスメントを開始する';
+        }
+      });
+
+      $('btn-logout').addEventListener('click', () => {
+        cleanupAudioResources();
+        state.user = null;
+        state.recordData = null;
+        state.selectedThemeId = null;
+        $('input-password').value = '';
+        updateHeader();
+        showView('view-login');
+        showToast('ログアウトしました。', 'info');
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 5. 画面2: テーマ選択 & マイク事前テスト
+     * =========================================================================
+     */
+    function renderThemeView() {
+      const isRound2 = state.currentRound === 2;
+      const badge = $('theme-round-badge');
+
+      if (isRound2) {
+        badge.textContent = '第2回（研修後）アセスメント';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2 bg-brand-100 text-brand-800';
+        $('theme-locked-notice').classList.remove('hidden');
+        $('theme-free-desc').classList.add('hidden');
+        $('btn-back-to-r1-result').classList.remove('hidden');
+        state.selectedThemeId = state.recordData.themeId;
+      } else {
+        badge.textContent = '第1回（研修前）アセスメント';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2 bg-amber-100 text-amber-800';
+        $('theme-locked-notice').classList.add('hidden');
+        $('theme-free-desc').classList.remove('hidden');
+        $('btn-back-to-r1-result').classList.add('hidden');
+      }
+
+      const container = $('theme-cards');
+      container.innerHTML = '';
+
+      THEMES.forEach((theme, idx) => {
+        const isSelected = state.selectedThemeId === theme.id;
+        const isDisabled = isRound2 && !isSelected;
+
+        const label = document.createElement('label');
+        label.className = [
+          'relative flex items-start gap-3 p-4 rounded-xl border-2 transition-all',
+          isSelected
+            ? 'border-brand-600 bg-brand-50/60 shadow-sm'
+            : isDisabled
+              ? 'border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed'
+              : 'border-slate-200 bg-white hover:border-brand-300 cursor-pointer'
+        ].join(' ');
+
+        label.innerHTML = `
+          <input type="radio" name="theme" value="${theme.id}"
+            ${isSelected ? 'checked' : ''}
+            ${isRound2 ? 'disabled' : ''}
+            class="mt-1 w-4 h-4 text-brand-600 border-slate-300 focus:ring-brand-500">
+          <div class="flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-slate-900">${idx + 1}. ${theme.title}</span>
+              ${isRound2 && isSelected ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-brand-600 text-white">固定テーマ</span>' : ''}
+            </div>
+            <p class="text-xs text-slate-500 mt-1">${theme.desc}</p>
+          </div>
+        `;
+
+        if (!isRound2) {
+          label.querySelector('input').addEventListener('change', () => {
+            state.selectedThemeId = theme.id;
+            renderThemeView();
+          });
+        }
+
+        container.appendChild(label);
+      });
+
+      $('btn-proceed-record').disabled = !state.selectedThemeId;
+      showView('view-theme');
+    }
+
+    function initThemeViewEvents() {
+      $('btn-proceed-record').addEventListener('click', () => {
+        if (!state.selectedThemeId) return;
+        stopMicTest();
+        if (state.currentRound === 1) {
+          state.recordData.themeId = state.selectedThemeId;
+        }
+        renderRecordView();
+      });
+
+      $('btn-back-to-r1-result').addEventListener('click', () => {
+        stopMicTest();
+        renderResultView();
+      });
+
+      $('btn-mic-test-toggle').addEventListener('click', () => {
+        if (state.micTestActive) {
+          stopMicTest();
+        } else {
+          startMicTest();
+        }
+      });
+
+      $('btn-mic-test-sample').addEventListener('click', startMicTestSampleRecording);
+    }
+
+    async function startMicTest() {
+      const errBox = $('mic-test-error');
+      errBox.classList.add('hidden');
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.micTestStream = stream;
+        state.micTestActive = true;
+        state.micTestDetected = false;
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        state.micTestContext = new AudioCtx();
+        const source = state.micTestContext.createMediaStreamSource(stream);
+        state.micTestAnalyser = state.micTestContext.createAnalyser();
+        state.micTestAnalyser.fftSize = 256;
+        source.connect(state.micTestAnalyser);
+
+        $('btn-mic-test-label').textContent = 'テストを停止';
+        $('btn-mic-test-toggle').className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer';
+        $('btn-mic-test-sample').disabled = false;
+        $('mic-test-level-text').textContent = '声を出してください...';
+        $('mic-test-badge').textContent = 'テスト中';
+        $('mic-test-badge').className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700';
+
+        const dataArray = new Uint8Array(state.micTestAnalyser.frequencyBinCount);
+        const updateMeter = () => {
+          if (!state.micTestActive || !state.micTestAnalyser) return;
+          state.micTestRafId = requestAnimationFrame(updateMeter);
+          state.micTestAnalyser.getByteFrequencyData(dataArray);
+
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const avg = sum / dataArray.length;
+          const pct = Math.min(100, Math.round((avg / 90) * 100));
+          const meter = $('mic-test-meter');
+          meter.style.width = `${pct}%`;
+
+          if (pct >= 18) {
+            meter.className = 'h-full bg-emerald-500 rounded-full transition-all duration-75';
+            $('mic-test-level-text').textContent = '音声を正常に検出中';
+            if (!state.micTestDetected) {
+              state.micTestDetected = true;
+              $('mic-test-badge').textContent = '✓ マイクOK';
+              $('mic-test-badge').className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700';
+            }
+          } else {
+            meter.className = 'h-full bg-brand-400 rounded-full transition-all duration-75';
+            if (!state.micTestDetected) {
+              $('mic-test-level-text').textContent = '待機中（マイクに向かって話してください）';
+            }
+          }
+        };
+        updateMeter();
+      } catch (err) {
+        console.error('Mic test error:', err);
+        errBox.textContent = 'マイクにアクセスできませんでした。ブラウザのアドレスバー付近のマイク許可設定を確認してください。';
+        errBox.classList.remove('hidden');
+        $('mic-test-badge').textContent = 'エラー';
+        $('mic-test-badge').className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700';
+      }
+    }
+
+    function startMicTestSampleRecording() {
+      if (!state.micTestStream || (state.micTestRecorder && state.micTestRecorder.state === 'recording')) return;
+
+      const chunks = [];
+      try {
+        state.micTestRecorder = new MediaRecorder(state.micTestStream);
+      } catch (err) {
+        showToast('テスト録音の開始に失敗しました。', 'error');
+        return;
+      }
+
+      $('btn-mic-test-sample').disabled = true;
+      $('btn-mic-test-sample-label').textContent = 'テスト録音中（3秒）...';
+
+      state.micTestRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      state.micTestRecorder.onstop = () => {
+        if (state.micTestAudioUrl) URL.revokeObjectURL(state.micTestAudioUrl);
+        const blob = new Blob(chunks, { type: state.micTestRecorder?.mimeType || 'audio/webm' });
+        state.micTestAudioUrl = URL.createObjectURL(blob);
+        $('mic-test-audio').src = state.micTestAudioUrl;
+        $('mic-test-audio-wrap').classList.remove('hidden');
+
+        $('btn-mic-test-sample-label').textContent = 'もう一度3秒録音する';
+        $('btn-mic-test-sample').disabled = !state.micTestActive;
+        showToast('テスト録音が完了しました。再生して確認できます。', 'success');
+      };
+
+      state.micTestRecorder.start();
+      state.micTestTimeoutId = setTimeout(() => {
+        if (state.micTestRecorder && state.micTestRecorder.state === 'recording') {
+          state.micTestRecorder.stop();
+        }
+      }, 3000);
+    }
+
+    function stopMicTest() {
+      state.micTestActive = false;
+      if (state.micTestTimeoutId) { clearTimeout(state.micTestTimeoutId); state.micTestTimeoutId = null; }
+      if (state.micTestRafId) { cancelAnimationFrame(state.micTestRafId); state.micTestRafId = null; }
+      if (state.micTestRecorder && state.micTestRecorder.state !== 'inactive') {
+        try { state.micTestRecorder.stop(); } catch (_) {}
+      }
+      if (state.micTestStream) {
+        state.micTestStream.getTracks().forEach(track => track.stop());
+        state.micTestStream = null;
+      }
+      if (state.micTestContext) {
+        try { state.micTestContext.close(); } catch (_) {}
+        state.micTestContext = null;
+      }
+      state.micTestAnalyser = null;
+
+      const labelEl = $('btn-mic-test-label');
+      if (labelEl) {
+        labelEl.textContent = 'マイクテストを開始';
+        $('btn-mic-test-toggle').className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs sm:text-sm font-semibold transition cursor-pointer';
+        $('btn-mic-test-sample').disabled = true;
+        $('btn-mic-test-sample-label').textContent = '3秒録音して聴いてみる';
+        $('mic-test-meter').style.width = '0%';
+        $('mic-test-level-text').textContent = state.micTestDetected ? '確認済み' : '待機中';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. 画面3: 音声録音・タイマー・ビジュアライザー
+     * =========================================================================
+     */
+    function renderRecordView() {
+      cleanupAudioResources();
+      resetRecordUI();
+
+      const theme = getThemeById(state.selectedThemeId);
+      $('record-round-label').textContent = state.currentRound === 1
+        ? '第1回（研修前）アセスメント'
+        : '第2回（研修後）アセスメント';
+      $('record-theme-title').textContent = theme.title;
+      $('btn-change-theme').textContent = state.currentRound === 1 ? 'テーマを変更する' : '戻る';
+
+      showView('view-record');
+      requestAnimationFrame(drawIdleVisualizer);
+    }
+
+    function resetRecordUI() {
+      state.audioBlob = null;
+      if (state.audioUrl) {
+        URL.revokeObjectURL(state.audioUrl);
+        state.audioUrl = null;
+      }
+      state.recordedDurationSec = 0;
+      state.isTimeOver = false;
+
+      $('mic-error').classList.add('hidden');
+      $('timer-display').textContent = '00:00';
+      $('timer-display').className = 'text-5xl sm:text-6xl font-bold font-mono tracking-tight text-slate-800 my-2 transition-colors';
+      $('timer-progress-bar').style.width = '0%';
+      $('timer-progress-bar').className = 'h-full bg-brand-500 transition-all duration-100 ease-linear';
+
+      $('timer-status-pill').className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 mb-4 transition-colors';
+      $('timer-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+      $('timer-status-text').textContent = '録音開始ボタンを押してお話しください（目安30秒・最大45秒）';
+
+      $('mic-level-status').textContent = '待機中';
+      $('mic-level-status').className = 'text-slate-400';
+
+      $('record-controls-initial').classList.remove('hidden');
+      $('record-controls-active').classList.add('hidden');
+      $('record-controls-preview').classList.add('hidden');
+      $('timeover-alert').classList.add('hidden');
+      $('btn-change-theme').classList.remove('hidden');
+    }
+
+    function drawIdleVisualizer() {
+      const canvas = $('audio-visualizer');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 300;
+      canvas.height = rect.height || 48;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const barCount = 32;
+      const gap = 4;
+      const barWidth = (canvas.width - gap * (barCount - 1)) / barCount;
+      ctx.fillStyle = '#e2e8f0';
+      for (let i = 0; i < barCount; i++) {
+        const h = 4;
+        ctx.fillRect(i * (barWidth + gap), (canvas.height - h) / 2, barWidth, h);
+      }
+    }
+
+    function startVisualizer(stream) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      state.audioContext = new AudioCtx();
+      const source = state.audioContext.createMediaStreamSource(stream);
+      state.analyser = state.audioContext.createAnalyser();
+      state.analyser.fftSize = 64;
+      source.connect(state.analyser);
+
+      const bufferLength = state.analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      const canvas = $('audio-visualizer');
+
+      const draw = () => {
+        state.visualizerRafId = requestAnimationFrame(draw);
+        state.analyser.getByteFrequencyData(dataArray);
+
+        const rect = canvas.getBoundingClientRect();
+        if (canvas.width !== Math.floor(rect.width)) {
+          canvas.width = rect.width;
+          canvas.height = rect.height;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const barCount = Math.min(32, bufferLength);
+        const gap = 4;
+        const barWidth = (canvas.width - gap * (barCount - 1)) / barCount;
+
+        let sum = 0;
+        for (let i = 0; i < barCount; i++) {
+          const v = dataArray[i] / 255;
+          sum += v;
+          const barHeight = Math.max(4, v * (canvas.height - 8));
+          const x = i * (barWidth + gap);
+          const y = (canvas.height - barHeight) / 2;
+
+          ctx.fillStyle = v > 0.65 ? '#2563eb' : v > 0.25 ? '#3b82f6' : '#93c5fd';
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(x, y, barWidth, barHeight, 2);
+          } else {
+            ctx.rect(x, y, barWidth, barHeight);
+          }
+          ctx.fill();
+        }
+
+        const avg = sum / barCount;
+        const statusEl = $('mic-level-status');
+        if (avg > 0.08) {
+          statusEl.textContent = '音声を検出中';
+          statusEl.className = 'text-emerald-600 font-semibold';
+        } else {
+          statusEl.textContent = '録音中（静かです）';
+          statusEl.className = 'text-slate-500';
+        }
+      };
+      draw();
+    }
+
+    function cleanupAudioResources() {
+      stopMicTest();
+      if (state.timerIntervalId) { clearInterval(state.timerIntervalId); state.timerIntervalId = null; }
+      if (state.visualizerRafId) { cancelAnimationFrame(state.visualizerRafId); state.visualizerRafId = null; }
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+        try { state.mediaRecorder.stop(); } catch (_) {}
+      }
+      if (state.audioStream) {
+        state.audioStream.getTracks().forEach(track => track.stop());
+        state.audioStream = null;
+      }
+      if (state.audioContext) {
+        try { state.audioContext.close(); } catch (_) {}
+        state.audioContext = null;
+      }
+    }
+
+    async function startRecording() {
+      $('mic-error').classList.add('hidden');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.audioStream = stream;
+
+        const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+        const supportedType = preferredTypes.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+
+        state.audioChunks = [];
+        state.mediaRecorder = supportedType
+          ? new MediaRecorder(stream, { mimeType: supportedType })
+          : new MediaRecorder(stream);
+
+        state.mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) state.audioChunks.push(e.data);
+        };
+
+        state.mediaRecorder.onstop = () => {
+          const mimeType = state.mediaRecorder.mimeType || 'audio/webm';
+          state.audioBlob = new Blob(state.audioChunks, { type: mimeType });
+          state.audioUrl = URL.createObjectURL(state.audioBlob);
+
+          $('audio-preview').src = state.audioUrl;
+          $('recorded-duration-text').textContent = `録音時間：${state.recordedDurationSec}秒`;
+          if (state.isTimeOver) $('timeover-alert').classList.remove('hidden');
+
+          $('record-controls-active').classList.add('hidden');
+          $('record-controls-preview').classList.remove('hidden');
+          $('btn-change-theme').classList.remove('hidden');
+
+          $('timer-status-pill').className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 mb-4';
+          $('timer-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+          $('timer-status-text').textContent = '録音が完了しました。音声を確認して評価へ進んでください。';
+
+          $('mic-level-status').textContent = '録音完了';
+          $('mic-level-status').className = 'text-emerald-600 font-semibold';
+
+          drawIdleVisualizer();
+        };
+
+        state.mediaRecorder.start(200);
+        startVisualizer(stream);
+
+        state.recordingStartTime = Date.now();
+        state.recordedDurationSec = 0;
+        state.isTimeOver = false;
+
+        $('record-controls-initial').classList.add('hidden');
+        $('record-controls-active').classList.remove('hidden');
+        $('btn-change-theme').classList.add('hidden');
+
+        $('timer-status-pill').className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-brand-50 text-brand-700 mb-4';
+        $('timer-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-brand-600 animate-ping';
+        $('timer-status-text').textContent = '30秒を目安にお話しください';
+        $('timer-display').className = 'text-5xl sm:text-6xl font-bold font-mono tracking-tight text-brand-700 my-2 transition-colors';
+
+        state.timerIntervalId = setInterval(() => {
+          const elapsedSec = (Date.now() - state.recordingStartTime) / 1000;
+          state.recordedDurationSec = Math.min(CONFIG.MAX_SECONDS, Math.round(elapsedSec));
+
+          $('timer-display').textContent = formatTime(Math.min(CONFIG.MAX_SECONDS, elapsedSec));
+          $('timer-progress-bar').style.width = `${Math.min(100, (elapsedSec / CONFIG.MAX_SECONDS) * 100)}%`;
+
+          if (elapsedSec >= CONFIG.RECOMMENDED_SECONDS && elapsedSec < CONFIG.MAX_SECONDS) {
+            $('timer-status-pill').className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-100 text-amber-800 mb-4';
+            $('timer-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
+            $('timer-status-text').textContent = '30秒経過しました。まとめに入ってください（最大45秒）';
+            $('timer-display').className = 'text-5xl sm:text-6xl font-bold font-mono tracking-tight text-amber-600 my-2 transition-colors';
+            $('timer-progress-bar').className = 'h-full bg-amber-500 transition-all duration-100 ease-linear';
+          }
+
+          if (elapsedSec >= CONFIG.MAX_SECONDS) {
+            state.isTimeOver = true;
+            state.recordedDurationSec = CONFIG.MAX_SECONDS;
+            $('timer-display').textContent = formatTime(CONFIG.MAX_SECONDS);
+            $('timer-progress-bar').style.width = '100%';
+            stopRecording();
+          }
+        }, 100);
+      } catch (err) {
+        console.error('Microphone error:', err);
+        const errBox = $('mic-error');
+        errBox.textContent = 'マイクへのアクセスが許可されていないか、マイクが検出できませんでした。ブラウザの設定でマイクの使用を許可してください。';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function stopRecording() {
+      if (state.timerIntervalId) { clearInterval(state.timerIntervalId); state.timerIntervalId = null; }
+      if (state.visualizerRafId) { cancelAnimationFrame(state.visualizerRafId); state.visualizerRafId = null; }
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+        state.mediaRecorder.stop();
+      }
+      if (state.audioStream) {
+        state.audioStream.getTracks().forEach(track => track.stop());
+        state.audioStream = null;
+      }
+      if (state.audioContext) {
+        try { state.audioContext.close(); } catch (_) {}
+        state.audioContext = null;
+      }
+    }
+
+    function initRecordViewEvents() {
+      $('btn-start-record').addEventListener('click', startRecording);
+      $('btn-stop-record').addEventListener('click', stopRecording);
+
+      $('btn-retry-record').addEventListener('click', () => {
+        resetRecordUI();
+        drawIdleVisualizer();
+      });
+
+      $('btn-change-theme').addEventListener('click', () => {
+        cleanupAudioResources();
+        renderThemeView();
+      });
+
+      $('btn-evaluate-audio').addEventListener('click', async () => {
+        if (!state.audioBlob || !state.user) return;
+        showView('view-loading');
+
+        try {
+          const theme = getThemeById(state.selectedThemeId);
+          const evaluation = await GasService.evaluateAudio({
+            name: state.user.name,
+            date: state.user.date,
+            password: state.user.password,
+            round: state.currentRound,
+            themeId: theme.id,
+            themeTitle: theme.title,
+            durationSec: state.recordedDurationSec,
+            isTimeOver: state.isTimeOver,
+            audioBlob: state.audioBlob
+          });
+
+          if (state.currentRound === 1) {
+            state.recordData.themeId = theme.id;
+            state.recordData.round1 = evaluation;
+            state.activeFeedbackTab = 'round1';
+          } else {
+            state.recordData.round2 = evaluation;
+            state.activeFeedbackTab = 'round2';
+          }
+
+          updateHeader();
+          renderResultView();
+          showToast('AI評価と結果の保存が完了しました。', 'success');
+        } catch (err) {
+          console.error('Evaluation error:', err);
+          showView('view-record');
+          const errBox = $('mic-error');
+          errBox.textContent = `AI評価中にエラーが発生しました：${err.message || '通信エラー'}。しばらくしてから再度「AIで評価する」をお試しください。`;
+          errBox.classList.remove('hidden');
+          showToast('AI評価に失敗しました。再試行してください。', 'error');
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 7. 画面5: 結果・比較画面 & Chart.js 三角形レーダーチャート
+     * =========================================================================
+     */
+    function calcAverage(evalObj) {
+      return Math.round(((evalObj.accuracy_score + evalObj.expression_score + evalObj.delivery_score) / 3) * 10) / 10;
+    }
+
+    function renderResultView() {
+      const r1 = state.recordData.round1;
+      const r2 = state.recordData.round2;
+      const isCompareMode = Boolean(r1 && r2);
+      const theme = getThemeById(state.recordData.themeId);
+
+      $('result-theme').textContent = theme.title;
+
+      if (isCompareMode) {
+        $('result-badge').textContent = '全2回 完了（研修前後 比較レポート）';
+        $('result-badge').className = 'inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2 bg-emerald-100 text-emerald-800';
+        $('result-heading').textContent = 'アセスメント比較結果（第1回 vs 第2回）';
+        $('result-next-round-cta').classList.add('hidden');
+        $('score-summary-single').classList.add('hidden');
+        $('score-summary-compare').classList.remove('hidden');
+        $('feedback-tabs').classList.remove('hidden');
+
+        renderCompareTable(r1, r2);
+        if (!state.activeFeedbackTab) state.activeFeedbackTab = 'round2';
+        renderFeedbackDetail(state.activeFeedbackTab === 'round1' ? r1 : r2);
+        updateFeedbackTabStyles();
+      } else {
+        $('result-badge').textContent = '第1回（研修前）評価完了';
+        $('result-badge').className = 'inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2 bg-amber-100 text-amber-800';
+        $('result-heading').textContent = '第1回 アセスメント結果';
+        $('result-next-round-cta').classList.remove('hidden');
+        $('score-summary-single').classList.remove('hidden');
+        $('score-summary-compare').classList.add('hidden');
+        $('feedback-tabs').classList.add('hidden');
+
+        $('single-avg-score').textContent = calcAverage(r1).toFixed(1);
+        $('single-acc-score').textContent = r1.accuracy_score;
+        $('single-exp-score').textContent = r1.expression_score;
+        $('single-del-score').textContent = r1.delivery_score;
+
+        renderFeedbackDetail(r1);
+      }
+
+      showView('view-result');
+      requestAnimationFrame(() => renderRadarChart(r1, r2));
+    }
+
+    function renderCompareTable(r1, r2) {
+      const avg1 = calcAverage(r1);
+      const avg2 = calcAverage(r2);
+
+      const rows = [
+        { label: '総合平均', v1: avg1.toFixed(1), v2: avg2.toFixed(1), diff: Math.round((avg2 - avg1) * 10) / 10, isTotal: true },
+        { label: '1. 内容の正確さ', v1: r1.accuracy_score, v2: r2.accuracy_score, diff: r2.accuracy_score - r1.accuracy_score },
+        { label: '2. 表現・言い回し', v1: r1.expression_score, v2: r2.expression_score, diff: r2.expression_score - r1.expression_score },
+        { label: '3. 話し方', v1: r1.delivery_score, v2: r2.delivery_score, diff: r2.delivery_score - r1.delivery_score }
+      ];
+
+      const tbody = $('compare-table-body');
+      tbody.innerHTML = '';
+
+      rows.forEach(row => {
+        let diffHtml = '';
+        if (row.diff > 0) {
+          diffHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">+${row.diff}点</span>`;
+        } else if (row.diff < 0) {
+          diffHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">${row.diff}点</span>`;
+        } else {
+          diffHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">±0点</span>`;
+        }
+
+        const tr = document.createElement('tr');
+        tr.className = row.isTotal ? 'bg-brand-50/50 font-bold' : '';
+        tr.innerHTML = `
+          <td class="px-4 py-3 text-slate-800">${row.label}</td>
+          <td class="px-3 py-3 text-right text-slate-500 font-mono">${row.v1}</td>
+          <td class="px-3 py-3 text-right text-brand-700 font-bold font-mono">${row.v2}</td>
+          <td class="px-3 py-3 text-right">${diffHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderFeedbackDetail(evalObj) {
+      $('fb-overall').textContent = evalObj.overall_comment;
+      $('fb-duration').textContent = `${evalObj.durationSec}秒`;
+      $('fb-timeover-tag').classList.toggle('hidden', !evalObj.isTimeOver);
+
+      $('fb-acc-score').textContent = `${evalObj.accuracy_score}点`;
+      $('fb-exp-score').textContent = `${evalObj.expression_score}点`;
+      $('fb-del-score').textContent = `${evalObj.delivery_score}点`;
+
+      $('fb-accuracy').textContent = evalObj.accuracy_feedback;
+      $('fb-expression').textContent = evalObj.expression_feedback;
+      $('fb-delivery').textContent = evalObj.delivery_feedback;
+      $('fb-transcript').textContent = evalObj.transcript;
+    }
+
+    function updateFeedbackTabStyles() {
+      document.querySelectorAll('.feedback-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeFeedbackTab;
+        btn.className = isActive
+          ? 'feedback-tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-brand-600 text-brand-700 transition cursor-pointer'
+          : 'feedback-tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer';
+      });
+    }
+
+    function renderRadarChart(r1, r2) {
+      const ctx = $('radar-chart').getContext('2d');
+      if (state.radarChart) state.radarChart.destroy();
+
+      const datasets = [];
+      if (r1 && r2) {
+        datasets.push({
+          label: '第1回（研修前）',
+          data: [r1.accuracy_score, r1.expression_score, r1.delivery_score],
+          backgroundColor: 'rgba(148, 163, 184, 0.22)',
+          borderColor: 'rgba(100, 116, 139, 0.85)',
+          borderWidth: 2,
+          borderDash: [6, 4],
+          pointBackgroundColor: 'rgba(100, 116, 139, 0.9)',
+          pointRadius: 4
+        });
+        datasets.push({
+          label: '第2回（研修後）',
+          data: [r2.accuracy_score, r2.expression_score, r2.delivery_score],
+          backgroundColor: 'rgba(37, 99, 235, 0.22)',
+          borderColor: 'rgba(37, 99, 235, 1)',
+          borderWidth: 2.5,
+          pointBackgroundColor: 'rgba(37, 99, 235, 1)',
+          pointRadius: 4.5
+        });
+      } else if (r1) {
+        datasets.push({
+          label: '第1回（研修前）',
+          data: [r1.accuracy_score, r1.expression_score, r1.delivery_score],
+          backgroundColor: 'rgba(37, 99, 235, 0.22)',
+          borderColor: 'rgba(37, 99, 235, 1)',
+          borderWidth: 2.5,
+          pointBackgroundColor: 'rgba(37, 99, 235, 1)',
+          pointRadius: 4.5
+        });
+      }
+
+      state.radarChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['内容の正確さ', '表現・言い回し', '話し方'],
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 20, backdropColor: 'transparent', color: '#64748b', font: { size: 11 } },
+              grid: { color: '#e2e8f0' },
+              angleLines: { color: '#cbd5e1' },
+              pointLabels: { color: '#1e293b', font: { size: 13, weight: '600', family: '"Inter", "Noto Sans JP", sans-serif' } }
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { padding: 16, usePointStyle: true, font: { size: 12, family: '"Inter", "Noto Sans JP", sans-serif' } }
+            }
+          }
+        }
+      });
+    }
+
+    function initResultViewEvents() {
+      $('btn-start-round2').addEventListener('click', () => {
+        state.currentRound = 2;
+        state.selectedThemeId = state.recordData.themeId;
+        renderThemeView();
+      });
+
+      document.querySelectorAll('.feedback-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeFeedbackTab = btn.dataset.tab;
+          const targetEval = state.activeFeedbackTab === 'round1'
+            ? state.recordData.round1
+            : state.recordData.round2;
+          renderFeedbackDetail(targetEval);
+          updateFeedbackTabStyles();
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 8. アプリ初期化
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      initLoginView();
+      initThemeViewEvents();
+      initRecordViewEvents();
+      initResultViewEvents();
+      showView('view-login');
+    });
+  </script>
+</body>
+</html>
