@@ -534,8 +534,7 @@
      * =========================================================================
      */
     const CONFIG = {
-      // 【重要】STEP 1 でコピーした GAS のウェブアプリURL（https://script.google.com/macros/s/.../exec）を下に貼り付けてください
-      https://script.google.com/macros/s/AKfycbyUmX62XvkNxyhWMWSgFDxQ9ZBOHiQoXcI8Akq8PvPmvsD1SOLTIw4J6g971vwQ3EM1Og/exec: 'ここにGASのウェブアプリURLを貼り付けてください',
+      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbyUmX62XvkNxyhWMWSgFDxQ9ZBOHiQoXcI8Akq8PvPmvsD1SOLTIw4J6g971vwQ3EM1Og/exec',
       RECOMMENDED_SECONDS: 30,
       MAX_SECONDS: 45
     };
@@ -591,9 +590,9 @@
      */
     const GasService = {
       getEndpointUrl() {
-        const url = (CONFIG.https://script.google.com/macros/s/AKfycbyUmX62XvkNxyhWMWSgFDxQ9ZBOHiQoXcI8Akq8PvPmvsD1SOLTIw4J6g971vwQ3EM1Og/exec || '').trim();
-        if (!url || url.includes('ここにGASのウェブアプリURL') || !url.startsWith('https://')) {
-          throw new Error('GASのウェブアプリURLが設定されていません。index.html 内の https://script.google.com/macros/s/AKfycbyUmX62XvkNxyhWMWSgFDxQ9ZBOHiQoXcI8Akq8PvPmvsD1SOLTIw4J6g971vwQ3EM1Og/exec を設定してください。');
+        const url = (CONFIG.GAS_WEB_APP_URL || '').trim();
+        if (!url || !url.startsWith('https://')) {
+          throw new Error('GASのウェブアプリURLが設定されていません。');
         }
         return url;
       },
